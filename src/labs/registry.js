@@ -37,6 +37,38 @@ export const labsRegistry = [
     ]
   },
   {
+    id: 'lab-7',
+    number: 7,
+    title: 'Метод расширения спектра (DSSS и FHSS)',
+    titleEn: 'Spread Spectrum Techniques (DSSS & FHSS)',
+    subtitle: 'Физический уровень: ПСП-коды Баркера, прямое расширение (DSSS), ППРЧ (FHSS), помехозащищенность',
+    subtitleEn: 'Physical Layer: Barker PN codes, Direct Sequence (DSSS), Frequency Hopping (FHSS), jamming immunity',
+    category: 'Физический уровень',
+    categoryEn: 'Physical Layer',
+    layerKey: 'physical',
+    accentColor: '#10b981',
+    icon: icons.waveform,
+    difficulty: 'Средний',
+    difficultyEn: 'Intermediate',
+    estimatedTime: '50 мин',
+    estimatedTimeEn: '50 min',
+    status: 'available',
+    description: 'Интерактивный симулятор методов расширения спектра: прямое расширение псевдослучайной последовательностью (DSSS с кодами Баркера и m-последовательностями) и псевдослучайная перестройка рабочей частоты (FHSS/ППРЧ) с оценкой выигрыша обработки (Processing Gain) и подавления узкополосных помех.',
+    descriptionEn: 'Interactive Spread Spectrum simulator covering Direct Sequence Spread Spectrum (DSSS with Barker & m-sequences) and Frequency Hopping Spread Spectrum (FHSS), featuring real-time Processing Gain, Power Spectral Density (PSD), and narrowband jammer rejection.',
+    objectives: [
+      'Изучение теоремы Шеннона–Хартли и принципа выигрыша обработки (Processing Gain)',
+      'Моделирование DSSS: XOR-расширение бит данных кодами Баркера (7/11) и m-последовательностью',
+      'Исследование подавления узкополосной помехи и шума при сжатии спектра (Despreading)',
+      'Визуализация частотно-временной матрицы ППРЧ (FHSS) и оценка коллизий с помехой'
+    ],
+    objectivesEn: [
+      'Studying the Shannon–Hartley theorem and Processing Gain (Gp) fundamentals',
+      'Simulating DSSS: XOR spreading of data bits with Barker (7/11) and m-sequence PN codes',
+      'Analyzing narrowband jammer and AWGN suppression during receiver despreading',
+      'Visualizing the FHSS time-frequency hop spectrogram and jammer collision rate'
+    ]
+  },
+  {
     id: 'lab-2',
     number: 2,
     title: 'Канальный уровень: Ethernet-кадры и контроль ошибок (CRC-32 / Хэмминг)',

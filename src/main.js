@@ -2,6 +2,7 @@ import './style.css';
 import { createHeader } from './components/Header.js';
 import { createCatalogView } from './components/CatalogView.js';
 import { createLab1 } from './labs/lab1/index.js';
+import { createSpreadSpectrumLab } from './labs/spreadSpectrum/index.js';
 import { renderGenericLab } from './components/LabShell.js';
 import { router } from './core/router.js';
 import { state } from './core/state.js';
@@ -58,7 +59,12 @@ function initApp() {
     if (labId === 'lab-1' || labId === '1') {
       const lab1 = createLab1();
       mountView(lab1);
-      lab1.render(viewport);    } else {
+      lab1.render(viewport);
+    } else if (labId === 'lab-7' || labId === '7' || labId === 'spread-spectrum') {
+      const ssLab = createSpreadSpectrumLab();
+      mountView(ssLab);
+      ssLab.render(viewport);
+    } else {
       const lab = getLabById(labId);
       if (lab) {
         const genericView = renderGenericLab(viewport, lab);
