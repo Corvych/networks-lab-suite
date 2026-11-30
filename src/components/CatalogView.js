@@ -1,13 +1,16 @@
-import { labsRegistry } from '../labs/registry.js';
+import { labsRegistry, getLocalizedLab } from '../labs/registry.js';
 import { state } from '../core/state.js';
 import { icons } from '../core/icons.js';
 import { router } from '../core/router.js';
+import { t, getLang } from '../core/i18n.js';
 
 export function createCatalogView() {
   let activeFilter = 'all';
   let searchQuery = '';
+  let rootContainer = null;
 
   function render(container) {
+    rootContainer = container;
     const completedCount = labsRegistry.filter(l => state.isLabCompleted(l.id)).length;
     const progressPct = Math.round((completedCount / labsRegistry.length) * 100);
 
@@ -21,16 +24,15 @@ export function createCatalogView() {
           <div class="hero-content">
             <div class="hero-pill">
               <span class="hero-pill-dot"></span>
-              <span>Сетевой лабораторный практикум</span>
+              <span>${t('heroPill')}</span>
             </div>
 
             <h1 class="hero-title">
-              Лабораторная среда по <span class="highlight">Сетям и телекоммуникациям</span>
+              ${t('heroTitleBefore')}<span class="highlight">${t('heroTitleHighlight')}</span>
             </h1>
 
             <p class="hero-desc">
-              Интерактивная виртуальная лаборатория для исследования физических сигналов, 
-              построения сетевых топологий, анализа фреймов Ethernet, IP-маршрутизации и протоколов стека TCP/IP.
+              ${t('heroDesc')}
             </p>
 
             <div class="hero-metrics">
@@ -38,7 +40,7 @@ export function createCatalogView() {
                 <span class="metric-val">
                   ${labsRegistry.length}
                 </span>
-                <span class="metric-label">Всего лабораторных</span>
+                <span class="metric-label">${t('metricTotal')}</span>
               </div>
 
               <div class="metric-item">
@@ -46,7 +48,7 @@ export function createCatalogView() {
                   <span id="metric-completed-count">${completedCount}</span>
                   <span class="metric-unit">/ ${labsRegistry.length}</span>
                 </span>
-                <span class="metric-label">Выполнено вами</span>
+                <span class="metric-label">${t('metricCompleted')}</span>
               </div>
 
               <div class="metric-item">
@@ -54,15 +56,15 @@ export function createCatalogView() {
                   <span id="metric-progress-pct">${progressPct}</span>
                   <span class="metric-unit">%</span>
                 </span>
-                <span class="metric-label">Общий прогресс</span>
+                <span class="metric-label">${t('metricProgress')}</span>
               </div>
 
               <div class="metric-item">
                 <span class="metric-val" style="color: var(--accent-purple);">
                   7
-                  <span class="metric-unit">уровней</span>
+                  <span class="metric-unit">${t('metricLayersUnit')}</span>
                 </span>
-                <span class="metric-label">Модель OSI</span>
+                <span class="metric-label">${t('metricOsi')}</span>
               </div>
             </div>
           </div>
@@ -71,23 +73,23 @@ export function createCatalogView() {
         <!-- Filters & Search Toolbar -->
         <div class="catalog-toolbar">
           <div class="filter-group">
-            <button class="filter-btn active" data-filter="all">
-              Все работы (${labsRegistry.length})
+            <button class="filter-btn ${activeFilter === 'all' ? 'active' : ''}" data-filter="all">
+              ${t('filterAll')} (${labsRegistry.length})
             </button>
-            <button class="filter-btn" data-filter="physical">
-              Физический
+            <button class="filter-btn ${activeFilter === 'physical' ? 'active' : ''}" data-filter="physical">
+              ${t('filterPhysical')}
             </button>
-            <button class="filter-btn" data-filter="datalink">
-              Канальный
+            <button class="filter-btn ${activeFilter === 'datalink' ? 'active' : ''}" data-filter="datalink">
+              ${t('filterDatalink')}
             </button>
-            <button class="filter-btn" data-filter="network">
-              Сетевой
+            <button class="filter-btn ${activeFilter === 'network' ? 'active' : ''}" data-filter="network">
+              ${t('filterNetwork')}
             </button>
-            <button class="filter-btn" data-filter="transport">
-              Транспортный
+            <button class="filter-btn ${activeFilter === 'transport' ? 'active' : ''}" data-filter="transport">
+              ${t('filterTransport')}
             </button>
-            <button class="filter-btn" data-filter="application">
-              Прикладной
+            <button class="filter-btn ${activeFilter === 'application' ? 'active' : ''}" data-filter="application">
+              ${t('filterApplication')}
             </button>
           </div>
 
@@ -97,7 +99,7 @@ export function createCatalogView() {
               type="text" 
               id="catalog-search" 
               class="search-input" 
-              placeholder="Поиск по названию или теме..."
+              placeholder="${t('searchPlaceholder')}"
               value="${searchQuery}"
             />
           </div>
@@ -135,12 +137,13 @@ export function createCatalogView() {
     const grid = container.querySelector('#labs-cards-container');
     if (!grid) return;
 
-    const filtered = labsRegistry.filter(lab => {
-      // Category filter
+    const lang = getLang();
+    const localizedLabs = labsRegistry.map(l => getLocalizedLab(l, lang));
+
+    const filtered = localizedLabs.filter(lab => {
       if (activeFilter !== 'all' && lab.layerKey !== activeFilter) {
         return false;
       }
-      // Search query filter
       if (searchQuery) {
         const query = searchQuery;
         const inTitle = lab.title.toLowerCase().includes(query);
@@ -156,8 +159,8 @@ export function createCatalogView() {
     if (filtered.length === 0) {
       grid.innerHTML = `
         <div style="grid-column: 1 / -1; text-align: center; padding: 4rem 2rem; color: var(--text-muted); background: var(--bg-card); border-radius: var(--radius-lg); border: 1px solid var(--bg-card-border);">
-          <p style="font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--text-secondary);">Ничего не найдено по вашему запросу</p>
-          <p style="font-size: 0.85rem;">Попробуйте изменить поисковый запрос или сбросить фильтры уровней OSI.</p>
+          <p style="font-size: 1.1rem; margin-bottom: 0.5rem; color: var(--text-secondary);">${t('emptyTitle')}</p>
+          <p style="font-size: 0.85rem;">${t('emptyDesc')}</p>
         </div>
       `;
       return;
@@ -168,16 +171,16 @@ export function createCatalogView() {
       let statusBadgeHtml = '';
 
       if (isCompleted) {
-        statusBadgeHtml = `<span class="status-badge completed">${icons.check} Выполнено</span>`;
+        statusBadgeHtml = `<span class="status-badge completed">${icons.check} ${t('statusCompleted')}</span>`;
       } else if (lab.status === 'available') {
-        statusBadgeHtml = `<span class="status-badge available"><span style="width: 6px; height: 6px; border-radius: 50%; background: #10b981; display: inline-block;"></span> Доступна</span>`;
+        statusBadgeHtml = `<span class="status-badge available"><span style="width: 6px; height: 6px; border-radius: 50%; background: #10b981; display: inline-block;"></span> ${t('statusAvailable')}</span>`;
       } else {
-        statusBadgeHtml = `<span class="status-badge soon">В каталоге</span>`;
+        statusBadgeHtml = `<span class="status-badge soon">${t('statusSoon')}</span>`;
       }
 
       const buttonLabel = isCompleted 
-        ? 'Открыть повторно' 
-        : (lab.status === 'available' ? 'Начать работу' : 'Смотреть описание');
+        ? t('btnReopen') 
+        : (lab.status === 'available' ? t('btnStart') : t('btnPreview'));
 
       return `
         <article class="lab-card" data-lab-id="${lab.id}" style="--card-accent: ${lab.accentColor};">
@@ -195,7 +198,7 @@ export function createCatalogView() {
           </div>
 
           <div class="lab-number-label">
-            ЛАБОРАТОРНАЯ РАБОТА №${lab.number}
+            ${t('labNumberLabel')}${lab.number}
           </div>
 
           <h2 class="lab-card-title">
@@ -234,10 +237,8 @@ export function createCatalogView() {
       `;
     }).join('');
 
-    // Attach card click handlers
     grid.querySelectorAll('.lab-card').forEach(card => {
-      card.addEventListener('click', (e) => {
-        // Prevent double triggers if clicked on launch button
+      card.addEventListener('click', () => {
         const labId = card.dataset.labId;
         router.navigate(`#/lab/${labId}`);
       });
@@ -252,5 +253,5 @@ export function createCatalogView() {
     });
   }
 
-  return { render };
+  return { render, onLangChange: () => { if (rootContainer) render(rootContainer); } };
 }

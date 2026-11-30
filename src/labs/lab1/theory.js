@@ -30,7 +30,148 @@ function mb(latex, customClass = '') {
   }
 }
 
-export function renderTheory() {
+
+import { getLang } from '../../core/i18n.js';
+
+function renderTheoryEn() {
+  return `
+    <div class="theory-wrapper">
+      <div class="theory-analogy-card" style="border-left: 4px solid var(--accent-cyan);">
+        <div class="theory-analogy-header">
+          <span>💡</span>
+          <span>Why Do We Need Modulation? (The "Passenger & Train" Analogy)</span>
+        </div>
+        <p class="theory-p" style="margin-bottom: 0.5rem; font-size: 0.92rem;">
+          Human voice and audio are low-frequency oscillations (${m('F_m \\approx 1')} kHz). If you shout in an open field, the sound fades within 100 meters. Radiating an audio frequency directly as a radio wave would require an antenna <strong>75 kilometers</strong> long!
+        </p>
+        <p class="theory-p" style="margin-bottom: 0; font-size: 0.92rem;">
+          Engineers therefore use a high-frequency radio wave — the <strong>carrier</strong> (${m('F_c = 20')} kHz or hundreds of MHz). It acts as a high-speed <strong>express train</strong>: it travels effortlessly through space, and its antenna fits inside a smartphone.
+          <strong>Modulation</strong> is the process of placing our "passenger" (audio or digital bits) onto the carrier wave "train".
+        </p>
+      </div>
+
+      <div class="theory-section">
+        <h2 class="theory-heading">
+          1. Amplitude Modulation (AM): "Radio Wave Volume"
+        </h2>
+        <p class="theory-p">
+          <strong>Intuition:</strong> Imagine a powerful searchlight beam (the carrier). If you smoothly vary its brightness in rhythm with music, the light carries the melody to a distant observer. A photodetector at the receiver measures the brightness variations and recovers the audio.
+        </p>
+        <p class="theory-p"><strong>Basic AM Formula:</strong></p>
+        ${mb('s(t) = A(t) \\cdot \\cos(2\\pi F_c t)')}
+        <div class="theory-formula-breakdown">
+          <div class="breakdown-item"><strong>${m('s(t)')}</strong> — transmitted RF signal</div>
+          <div class="breakdown-item"><strong>${m('F_c')}</strong> — carrier frequency</div>
+          <div class="breakdown-item"><strong>${m('A(t)')}</strong> — envelope amplitude varying synchronously with the message:</div>
+        </div>
+        ${mb('A(t) = A_c \\cdot \\left[ 1 + m \\cdot \\cos(2\\pi F_m t) \\right]')}
+
+        <div style="background: rgba(0, 0, 0, 0.25); border-radius: var(--radius-sm); padding: 1rem 1.25rem; margin: 1rem 0;">
+          <h4 style="color: var(--accent-cyan); font-size: 0.95rem; margin-bottom: 0.5rem;">
+            What is Modulation Index ${m('m')}?
+          </h4>
+          ${mb('m = \\frac{\\text{Message Amplitude } (A_m)}{\\text{Carrier Amplitude } (A_c)}')}
+          <ul style="margin-left: 1.5rem; color: var(--text-secondary); line-height: 1.8; font-size: 0.88rem;">
+            <li><strong>${m('m < 1')} (Normal):</strong> Clean audio. The wave envelope accurately follows the message signal and can be demodulated by a simple diode detector.</li>
+            <li><strong>${m('m = 1')} (100% Modulation):</strong> Ideal balance of maximum loudness without distortion.</li>
+            <li><strong>${m('m > 1')} (Overmodulation / Clipping):</strong> The message is too strong for the carrier, causing phase inversions and severe audio distortion.</li>
+          </ul>
+        </div>
+
+        <p class="theory-p"><strong>What the Spectrum Analyzer Shows for AM (Three Peaks):</strong></p>
+        ${mb('\\underbrace{F_c - F_m}_{\\text{Lower Sideband (LSB)}} \\quad \\longleftarrow \\quad \\underbrace{F_c}_{\\text{Carrier}} \\quad \\longrightarrow \\quad \\underbrace{F_c + F_m}_{\\text{Upper Sideband (USB)}}')}
+        <p class="theory-p" style="font-size: 0.88rem;">
+          <strong>AM Bandwidth:</strong>
+        </p>
+        ${mb('\\Delta F_{\\text{AM}} = 2 \\cdot F_m')}
+
+        <div style="background: rgba(0, 240, 255, 0.05); border-left: 4px solid var(--accent-cyan); border-radius: var(--radius-sm); padding: 1rem 1.25rem; margin: 1.25rem 0;">
+          <h4 style="color: var(--accent-cyan); margin-bottom: 0.4rem; font-size: 0.95rem; font-weight: 700;">
+            Single Sideband Modulation (SSB)
+          </h4>
+          <p class="theory-p" style="margin-bottom: 0.5rem; font-size: 0.88rem;">
+            By suppressing the carrier and one redundant sideband, SSB cuts the required bandwidth in half and concentrates all transmitter power into useful information:
+          </p>
+          ${mb('\\Delta F_{\\text{SSB}} = F_m \\quad \\text{(half the bandwidth!)}')}
+        </div>
+
+        <div class="theory-workbench-tip">
+          🎯 <strong>Try on the Workbench:</strong> Connect <em>Source</em> → <em>Modulator</em> → <em>Oscilloscope</em>. Sweep <code>Modulation Index m</code> from 0.3 to 1.4 and observe how overmodulation collapses the envelope at $m > 1$.
+        </div>
+      </div>
+
+      <div class="theory-section">
+        <h2 class="theory-heading">
+          2. Digital Modulation (Shift Keying): Transmitting 0s and 1s
+        </h2>
+        <p class="theory-p">
+          Digital systems transmit binary bits <strong>0 and 1</strong> at bit rate ${m('R_b')} bps. A sinusoidal carrier has three parameters that can encode bits: <strong>Amplitude (ASK)</strong>, <strong>Frequency (FSK)</strong>, and <strong>Phase (PSK)</strong>.
+        </p>
+
+        <div style="display: flex; flex-direction: column; gap: 1.5rem; margin-top: 1.25rem;">
+          <div style="background: rgba(8, 12, 20, 0.5); padding: 1.25rem; border-radius: var(--radius-md); border-left: 4px solid var(--accent-cyan); border-top: 1px solid var(--bg-card-border); border-right: 1px solid var(--bg-card-border); border-bottom: 1px solid var(--bg-card-border);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+              <h3 style="color: var(--accent-cyan); font-size: 1.1rem; font-weight: 700;">2.1. ASK (Amplitude Shift Keying) — "Flashlight / Morse Principle"</h3>
+              <span class="badge" style="background: rgba(0, 240, 255, 0.15); color: #00f0ff; font-family: var(--font-mono); font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 4px;">OOK</span>
+            </div>
+            <p class="theory-p"><strong>Rule:</strong> Bit "1" turns the carrier ON; bit "0" turns it OFF (or lowers its amplitude).</p>
+            ${mb('\\text{Bit 1} \\longrightarrow A = A_c, \\qquad \\text{Bit 0} \\longrightarrow A = 0', 'ask-block')}
+            ${mb('B_{\\text{ASK}} \\approx 2 \\cdot R_b', 'ask-block')}
+            <p class="theory-p" style="font-size: 0.88rem;"><strong>Applications:</strong> Key fobs (433 MHz), RFID/NFC cards, IR remote controls.</p>
+          </div>
+
+          <div style="background: rgba(8, 12, 20, 0.5); padding: 1.25rem; border-radius: var(--radius-md); border-left: 4px solid var(--accent-emerald); border-top: 1px solid var(--bg-card-border); border-right: 1px solid var(--bg-card-border); border-bottom: 1px solid var(--bg-card-border);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+              <h3 style="color: var(--accent-emerald); font-size: 1.1rem; font-weight: 700;">2.2. FSK (Frequency Shift Keying) — "Two Whistles Principle"</h3>
+              <span class="badge" style="background: rgba(16, 185, 129, 0.15); color: #10b981; font-family: var(--font-mono); font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 4px;">2-FSK</span>
+            </div>
+            <p class="theory-p"><strong>Rule:</strong> Bit "0" shifts the carrier down to ${m('f_0')}; bit "1" shifts it up to ${m('f_1')}. Amplitude stays constant.</p>
+            ${mb('\\text{Bit 0} \\longrightarrow f_0 = F_c - \\Delta F, \\qquad \\text{Bit 1} \\longrightarrow f_1 = F_c + \\Delta F', 'fsk-block')}
+            ${mb('B_{\\text{FSK}} \\approx 2 \\cdot (\\Delta F + R_b)', 'fsk-block')}
+            <p class="theory-p" style="font-size: 0.88rem;"><strong>Applications:</strong> Bluetooth Low Energy, LoRa IoT sensors, classic modems.</p>
+          </div>
+
+          <div style="background: rgba(8, 12, 20, 0.5); padding: 1.25rem; border-radius: var(--radius-md); border-left: 4px solid var(--accent-purple); border-top: 1px solid var(--bg-card-border); border-right: 1px solid var(--bg-card-border); border-bottom: 1px solid var(--bg-card-border);">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+              <h3 style="color: var(--accent-purple); font-size: 1.1rem; font-weight: 700;">2.3. PSK (Phase Shift Keying / BPSK) — "Wave Inversion Principle"</h3>
+              <span class="badge" style="background: rgba(168, 85, 247, 0.15); color: #c084fc; font-family: var(--font-mono); font-size: 0.75rem; padding: 0.2rem 0.5rem; border-radius: 4px;">BPSK</span>
+            </div>
+            <p class="theory-p"><strong>Rule:</strong> Amplitude and frequency stay constant, while bit "1" flips the carrier phase by ${m('180^\\circ')} (${m('\\pi')} radians).</p>
+            ${mb('s_{\\text{BPSK}}(t) = (\\pm 1) \\cdot A_c \\cos(2\\pi F_c t), \\qquad B_{\\text{BPSK}} \\approx 2 \\cdot R_b', 'psk-block')}
+            <p class="theory-p" style="font-size: 0.88rem;"><strong>Applications:</strong> GPS/GLONASS satellites, deep-space telemetry, Wi-Fi and 4G/5G sync channels.</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="theory-section">
+        <h2 class="theory-heading">3. Quick Comparison of Modulation & Keying Schemes</h2>
+        <div style="overflow-x: auto;">
+          <table class="theory-code-table">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Varied Parameter</th>
+                <th>Analogy</th>
+                <th>Bandwidth</th>
+                <th>Noise Immunity</th>
+                <th>Applications</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><strong>AM (DSB)</strong></td><td>Amplitude ${m('A(t)')}</td><td>Megaphone</td><td>${m('\\Delta F = 2 \\cdot F_m')}</td><td>Low</td><td>AM radio, aviation</td></tr>
+              <tr><td><strong>SSB</strong></td><td>Single sideband</td><td>Efficient whisper</td><td>${m('\\Delta F = F_m')}</td><td>Medium</td><td>Maritime, amateur HF radio</td></tr>
+              <tr><td><strong>ASK</strong></td><td>On / Off amplitude</td><td>Blinking flashlight</td><td>${m('B \\approx 2 \\cdot R_b')}</td><td>Low</td><td>Key fobs, NFC, RFID</td></tr>
+              <tr><td><strong>FSK</strong></td><td>Frequency (${m('f_0, f_1')})</td><td>Two whistles</td><td>${m('B \\approx 2(\\Delta F + R_b)')}</td><td>Good (${m('A = \\text{const}')})</td><td>Bluetooth, LoRa, modems</td></tr>
+              <tr><td><strong>PSK (BPSK)</strong></td><td>Phase (${m('0^\\circ / 180^\\circ')})</td><td>Upside-down wave</td><td>${m('B \\approx 2 \\cdot R_b')}</td><td><strong>Highest</strong></td><td>GPS, satellites, Wi-Fi, 4G/5G</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderTheoryRu() {
   return `
     <div class="theory-wrapper">
       <!-- Introductory "For Dummies" Overview -->
@@ -342,4 +483,8 @@ export function renderTheory() {
       </div>
     </div>
   `;
+}
+
+export function renderTheory() {
+  return getLang() === 'en' ? renderTheoryEn() : renderTheoryRu();
 }

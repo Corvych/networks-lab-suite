@@ -1,5 +1,6 @@
 import { CircuitGraph } from './circuitGraph.js';
 import { icons } from '../../core/icons.js';
+import { getLang } from '../../core/i18n.js';
 
 /**
  * Human-understandable schematic metadata for signal sources
@@ -2778,7 +2779,7 @@ export class CircuitWorkbench {
       ctx.fillStyle = '#64748b';
       ctx.font = '600 10px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('НЕТ ВХОДНОГО СИГНАЛА', w / 2, yZero + 4);
+      ctx.fillText((getLang() === 'en' ? 'NO INPUT SIGNAL' : 'НЕТ ВХОДНОГО СИГНАЛА'), w / 2, yZero + 4);
       return;
     }
 
@@ -2869,7 +2870,7 @@ export class CircuitWorkbench {
       ctx.fillStyle = '#64748b';
       ctx.font = '600 10px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('НЕТ ВХОДНОГО СИГНАЛА (CH1/CH2)', w / 2, h / 2 + 4);
+      ctx.fillText((getLang() === 'en' ? 'NO INPUT SIGNAL (CH1/CH2)' : 'НЕТ ВХОДНОГО СИГНАЛА (CH1/CH2)'), w / 2, h / 2 + 4);
       return;
     }
 
@@ -3556,10 +3557,10 @@ export class CircuitWorkbench {
     ctx.font = '600 11px "JetBrains Mono", monospace';
     ctx.fillStyle = 'rgba(0, 240, 255, 0.7)';
     ctx.textAlign = 'left';
-    ctx.fillText(`CH1: ${(this.modalScaleV / (vDivs / 2)).toFixed(2)} В/дел`, 14, 22);
+    ctx.fillText(`CH1: ${(this.modalScaleV / (vDivs / 2)).toFixed(2)} ${getLang() === 'en' ? 'V/div' : 'В/дел'}`, 14, 22);
 
     ctx.textAlign = 'right';
-    ctx.fillText(`Развертка: ${(this.modalTimeDiv / hDivs).toFixed(2)} ms/дел (${this.modalTimeDiv} ms общая)`, w - 14, 22);
+    ctx.fillText(getLang() === 'en' ? `Timebase: ${(this.modalTimeDiv / hDivs).toFixed(2)} ms/div (${this.modalTimeDiv} ms total)` : `Развертка: ${(this.modalTimeDiv / hDivs).toFixed(2)} ms/дел (${this.modalTimeDiv} ms общая)`, w - 14, 22);
 
     // Check if connected
     const inWire = this.graph.getInputWire(node.id, 'in');
@@ -3567,7 +3568,7 @@ export class CircuitWorkbench {
       ctx.fillStyle = '#64748b';
       ctx.font = '700 13px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('НЕТ ВХОДНОГО СИГНАЛА: СОЕДИНИТЕ ВХОД CH1 КАБЕЛЕМ С БЛОКОМ', w / 2, yCenter + 5);
+      ctx.fillText((getLang() === 'en' ? 'NO INPUT SIGNAL: CONNECT A CABLE TO CH1' : 'НЕТ ВХОДНОГО СИГНАЛА: СОЕДИНИТЕ ВХОД CH1 КАБЕЛЕМ С БЛОКОМ'), w / 2, yCenter + 5);
       return;
     }
 
@@ -3719,15 +3720,15 @@ export class CircuitWorkbench {
     ctx.fillStyle = '#c084fc';
     ctx.font = '700 11px "JetBrains Mono", monospace';
     ctx.textAlign = 'left';
-    const spanText = `Полоса: ${(fMin / 1000).toFixed(1)} .. ${(fMax / 1000).toFixed(1)} кГц (Span: ${(fSpan / 1000).toFixed(1)} кГц)`;
-    const scaleText = isDb ? 'Шкала: 0 .. -60 dB (лог)' : `Шкала: 0 .. ${scaleV.toFixed(1)} В (лин)`;
+    const spanText = getLang() === 'en' ? `Band: ${(fMin / 1000).toFixed(1)} .. ${(fMax / 1000).toFixed(1)} kHz (Span: ${(fSpan / 1000).toFixed(1)} kHz)` : `Полоса: ${(fMin / 1000).toFixed(1)} .. ${(fMax / 1000).toFixed(1)} кГц (Span: ${(fSpan / 1000).toFixed(1)} кГц)`;
+    const scaleText = isDb ? (getLang() === 'en' ? 'Scale: 0 .. -60 dB (log)' : 'Шкала: 0 .. -60 dB (лог)') : getLang() === 'en' ? `Scale: 0 .. ${scaleV.toFixed(1)} V (lin)` : `Шкала: 0 .. ${scaleV.toFixed(1)} В (лин)`;
     ctx.fillText(`FFT MAG: ${spanText} | ${scaleText}`, 14, 20);
 
     // Interactive hint on top right of canvas
     ctx.fillStyle = 'rgba(148, 163, 184, 0.55)';
     ctx.font = '500 9.5px "JetBrains Mono", monospace';
     ctx.textAlign = 'right';
-    ctx.fillText('🖱️ Колесико: зум | Перетаскивание: сдвиг | Двойной клик: 1:1', w - 14, 20);
+    ctx.fillText((getLang() === 'en' ? '🖱️ Wheel: Zoom | Drag: Pan | Double-click: 1:1' : '🖱️ Колесико: зум | Перетаскивание: сдвиг | Двойной клик: 1:1'), w - 14, 20);
 
     // Check if connected or has saved reference trace
     const inWire1 = this.graph.getInputWire(node.id, 'in');
@@ -3738,7 +3739,7 @@ export class CircuitWorkbench {
       ctx.fillStyle = '#64748b';
       ctx.font = '700 13px "JetBrains Mono", monospace';
       ctx.textAlign = 'center';
-      ctx.fillText('НЕТ ВХОДНОГО СИГНАЛА: ПОДКЛЮЧИТЕ КАБЕЛЬ К ВХОДУ CH1 ИЛИ CH2', w / 2, h / 2);
+      ctx.fillText((getLang() === 'en' ? 'NO INPUT SIGNAL: CONNECT A CABLE TO CH1 OR CH2' : 'НЕТ ВХОДНОГО СИГНАЛА: ПОДКЛЮЧИТЕ КАБЕЛЬ К ВХОДУ CH1 ИЛИ CH2'), w / 2, h / 2);
 
       const peaksListEl = this.container.querySelector('#modal-peaks-list');
       if (peaksListEl) {
@@ -3772,7 +3773,7 @@ export class CircuitWorkbench {
         ctx.stroke();
 
         // Passband label badge
-        const badgeText = `ПОЛОСА ФИЛЬТРА: ΔF = ${(filterInfo.bw / 1000).toFixed(1)} кГц [${(leftF/1000).toFixed(1)} .. ${(rightF/1000).toFixed(1)} кГц]`;
+        const badgeText = getLang() === 'en' ? `FILTER PASSBAND: ΔF = ${(filterInfo.bw / 1000).toFixed(1)} kHz [${(leftF/1000).toFixed(1)} .. ${(rightF/1000).toFixed(1)} kHz]` : `ПОЛОСА ФИЛЬТРА: ΔF = ${(filterInfo.bw / 1000).toFixed(1)} кГц [${(leftF/1000).toFixed(1)} .. ${(rightF/1000).toFixed(1)} кГц]`;
         ctx.font = '700 10px "JetBrains Mono", monospace';
         const tW = ctx.measureText(badgeText).width;
         const bX = Math.max(tW / 2 + 10, Math.min(w - tW / 2 - 10, (xLeft + xRight) / 2));

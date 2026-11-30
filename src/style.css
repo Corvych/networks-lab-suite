@@ -3543,3 +3543,296 @@ body.workbench-fullscreen-open {
   overflow: visible !important;
 }
 
+
+
+/* ==========================================================================
+   Language Switcher (RU / EN)
+   ========================================================================== */
+.lang-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  background: rgba(15, 23, 42, 0.75);
+  border: 1px solid var(--bg-card-border);
+  border-radius: var(--radius-full, 999px);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.lang-toggle-btn:hover {
+  border-color: var(--accent-cyan);
+  background: rgba(0, 240, 255, 0.08);
+}
+
+.lang-toggle-btn .lang-opt.active {
+  color: var(--accent-cyan);
+}
+
+.lang-toggle-btn .lang-sep {
+  opacity: 0.4;
+}
+
+/* ==========================================================================
+   Spread Spectrum Lab (Lab 7)
+   ========================================================================== */
+.ss-sim-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.ss-mode-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.ss-mode-btn {
+  padding: 0.65rem 1.2rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--bg-card-border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-weight: 600;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.ss-mode-btn.active {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: #10b981;
+  color: #34d399;
+}
+
+.ss-controls-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 1rem;
+}
+
+.ss-ctrl-card {
+  background: var(--bg-card);
+  border: 1px solid var(--bg-card-border);
+  border-radius: var(--radius-md);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.ss-ctrl-card label {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.ss-input, .ss-textarea {
+  width: 100%;
+  background: rgba(8, 12, 20, 0.75);
+  border: 1px solid var(--bg-card-border);
+  border-radius: var(--radius-sm, 6px);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  padding: 0.45rem 0.65rem;
+}
+
+.ss-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: 0.85rem;
+}
+
+.ss-metric-box {
+  background: rgba(8, 12, 20, 0.55);
+  border: 1px solid var(--bg-card-border);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.ss-metric-box span {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+}
+
+.ss-metric-box strong {
+  font-family: var(--font-mono);
+  font-size: 1.15rem;
+  color: var(--accent-cyan);
+}
+
+.ss-canvases-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.ss-canvas-card {
+  background: rgba(8, 12, 20, 0.7);
+  border: 1px solid var(--bg-card-border);
+  border-radius: var(--radius-md);
+  padding: 0.85rem 1rem;
+}
+
+.ss-canvas-title {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+  margin-bottom: 0.5rem;
+}
+
+.ss-canvas-card canvas {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.ss-formula-box {
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: var(--accent-cyan);
+  background: rgba(0, 240, 255, 0.07);
+  border: 1px solid rgba(0, 240, 255, 0.25);
+  border-radius: var(--radius-md);
+  padding: 0.75rem 1.1rem;
+  margin: 0.75rem 0;
+  text-align: center;
+}
+
+.ss-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+  margin-top: 0.75rem;
+}
+
+.ss-table th, .ss-table td {
+  border: 1px solid var(--bg-card-border);
+  padding: 0.65rem 0.85rem;
+  text-align: left;
+  color: var(--text-secondary);
+}
+
+.ss-table th {
+  background: rgba(0, 240, 255, 0.08);
+  color: var(--text-primary);
+}
+
+.ss-report-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 0.65rem 1.25rem;
+  background: rgba(8, 12, 20, 0.5);
+  border: 1px solid var(--bg-card-border);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+
+/* Spread Spectrum Playback Controls (Start / Pause / Speed) */
+.ss-mode-bar {
+  justify-content: space-between;
+  align-items: center;
+}
+
+.ss-mode-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.ss-playback-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.ss-play-btn {
+  padding: 0.55rem 1.05rem;
+  border-radius: var(--radius-md);
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  border: 1px solid rgba(0, 240, 255, 0.45);
+  background: rgba(0, 240, 255, 0.14);
+  color: var(--accent-cyan);
+}
+
+.ss-play-btn.paused {
+  border-color: rgba(16, 185, 129, 0.55);
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+}
+
+.ss-play-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.15);
+}
+
+.ss-live-badge {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.28rem 0.6rem;
+  border-radius: var(--radius-full, 999px);
+  letter-spacing: 0.04em;
+}
+
+.ss-live-badge.live {
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.45);
+  color: #34d399;
+}
+
+.ss-live-badge.paused {
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fbbf24;
+}
+
+.ss-speed-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  background: rgba(8, 12, 20, 0.6);
+  border: 1px solid var(--bg-card-border);
+  border-radius: var(--radius-md);
+  padding: 0.2rem 0.35rem;
+}
+
+.ss-speed-label {
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin: 0 0.25rem;
+}
+
+.ss-speed-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  font-weight: 600;
+  padding: 0.25rem 0.45rem;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.ss-speed-btn.active {
+  background: rgba(0, 240, 255, 0.18);
+  color: var(--accent-cyan);
+}

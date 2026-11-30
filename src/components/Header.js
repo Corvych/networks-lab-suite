@@ -1,11 +1,11 @@
 import { icons } from '../core/icons.js';
 import { state } from '../core/state.js';
-import { labsRegistry } from '../labs/registry.js';
+import { t, getLang } from '../core/i18n.js';
 
 export function createHeader() {
   function render(container) {
     const studentName = state.get('studentName');
-    const completedCount = labsRegistry.filter(l => state.isLabCompleted(l.id)).length;
+    const lang = getLang();
 
     container.innerHTML = `
       <header class="app-header">
@@ -17,26 +17,38 @@ export function createHeader() {
             <div class="brand-info">
               <div class="brand-title">
                 NetLab Suite
-                <span class="brand-badge">v1.0</span>
+                <span class="brand-badge">v1.1</span>
               </div>
               <div class="brand-subtitle">
-                Сети и телекоммуникации &bull; Виртуальный практикум
+                ${t('brandSubtitle')}
               </div>
             </div>
           </div>
 
           <div class="header-actions">
-            <div class="student-card-badge" title="Нажмите, чтобы изменить имя студента для отчетов">
+            <button
+              type="button"
+              id="header-lang-toggle"
+              class="lang-toggle-btn"
+              title="${t('langSwitchTitle')}"
+              aria-label="${t('langSwitchTitle')}"
+            >
+              <span class="lang-opt ${lang === 'ru' ? 'active' : ''}">RU</span>
+              <span class="lang-sep">/</span>
+              <span class="lang-opt ${lang === 'en' ? 'active' : ''}">EN</span>
+            </button>
+
+            <div class="student-card-badge" title="${t('studentTooltip')}">
               <div class="student-avatar">
-                ${studentName.charAt(0).toUpperCase()}
+                ${(studentName.charAt(0) || 'S').toUpperCase()}
               </div>
               <input 
                 type="text" 
                 id="header-student-name-input" 
                 class="student-name-input" 
                 value="${studentName}" 
-                placeholder="Имя студента..."
-                title="Имя студента"
+                placeholder="${t('studentPlaceholder')}"
+                title="${t('studentTitle')}"
               />
             </div>
           </div>
@@ -49,13 +61,18 @@ export function createHeader() {
       window.location.hash = '#/';
     });
 
+    // Language switch
+    container.querySelector('#header-lang-toggle').addEventListener('click', () => {
+      state.toggleLang();
+    });
+
     // Student name input persistence
     const nameInput = container.querySelector('#header-student-name-input');
     nameInput.addEventListener('input', (e) => {
       state.setStudentName(e.target.value);
       const avatar = container.querySelector('.student-avatar');
       if (avatar) {
-        avatar.textContent = (e.target.value.trim().charAt(0) || 'С').toUpperCase();
+        avatar.textContent = (e.target.value.trim().charAt(0) || (lang === 'en' ? 'S' : 'С')).toUpperCase();
       }
     });
   }

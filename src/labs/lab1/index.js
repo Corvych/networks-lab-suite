@@ -2,11 +2,15 @@ import { CircuitWorkbench } from './workbench.js';
 import { renderTheory } from './theory.js';
 import { state } from '../../core/state.js';
 import { icons } from '../../core/icons.js';
+import { t, getLang, applyLab1Localization, attachLab1Observer } from '../../core/i18n.js';
 
 export function createLab1() {
   let workbench = null;
+  let rootContainer = null;
+  let domObserver = null;
 
   function render(container) {
+    rootContainer = container;
     container.innerHTML = `
       <div class="lab-shell">
         <!-- Lab Top Bar -->
@@ -14,19 +18,19 @@ export function createLab1() {
           <div>
             <div class="lab-shell-breadcrumbs">
               <button class="breadcrumb-back" id="btn-back-catalog">
-                ${icons.arrowLeft} Каталог лабораторных
+                ${icons.arrowLeft} ${t('backToCatalog')}
               </button>
               <span class="breadcrumb-sep">/</span>
-              <span class="breadcrumb-current">Работа №1: Модуляция (AM/SSB) и манипуляции (ASK/FSK/PSK)</span>
+              <span class="breadcrumb-current">${t('lab1Breadcrumb')}</span>
             </div>
             <h1 class="lab-shell-title">
-              Лабораторная работа №1: Исследование аналоговой модуляции (AM, DSB, SSB) и цифровых манипуляций (ASK, FSK, PSK)
+              ${t('lab1Title')}
             </h1>
           </div>
 
           <div class="lab-shell-actions">
             <button class="btn-secondary" id="btn-toggle-complete">
-              ${icons.check} <span id="complete-btn-text">${state.isLabCompleted('lab-1') ? 'Выполнена ✓' : 'Отметить выполнение'}</span>
+              ${icons.check} <span id="complete-btn-text">${state.isLabCompleted('lab-1') ? t('completedCheck') : t('markComplete')}</span>
             </button>
           </div>
         </div>
@@ -34,16 +38,16 @@ export function createLab1() {
         <!-- Navigation Tabs -->
         <div class="lab-nav-tabs">
           <button class="lab-tab-btn" data-tab="theory">
-            ${icons.book} 1. Теоретические основы
+            ${icons.book} ${t('lab1Tab1')}
           </button>
           <button class="lab-tab-btn active" data-tab="sim">
-            ${icons.waveform} 2. Схемотехнический конструктор и приборы
+            ${icons.waveform} ${t('lab1Tab2')}
           </button>
           <button class="lab-tab-btn" data-tab="tasks">
-            ${icons.target} 3. Задания и самоконтроль
+            ${icons.target} ${t('lab1Tab3')}
           </button>
           <button class="lab-tab-btn" data-tab="report">
-            ${icons.fileText} 4. Отчет студента
+            ${icons.fileText} ${t('lab1Tab4')}
           </button>
         </div>
 
@@ -283,7 +287,7 @@ export function createLab1() {
     const completeText = container.querySelector('#complete-btn-text');
     completeBtn.addEventListener('click', () => {
       const isDone = state.toggleLabCompleted('lab-1');
-      completeText.textContent = isDone ? 'Выполнена ✓' : 'Отметить выполнение';
+      completeText.textContent = isDone ? t('completedCheck') : t('markComplete');
     });
 
     // Tabs switching
@@ -454,5 +458,73 @@ export function createLab1() {
     });
   }
 
-  return { render };
+  
+  function onLangChange() {
+    if (!rootContainer) return;
+    const lang = getLang();
+
+    // Update shell header & tab buttons in place
+    const backBtn = rootContainer.querySelector('#btn-back-catalog');
+    if (backBtn) backBtn.innerHTML = `${icons.arrowLeft} ${t('backToCatalog')}`;
+    const crumb = rootContainer.querySelector('.breadcrumb-current');
+    if (crumb) crumb.textContent = t('lab1Breadcrumb');
+    const title = rootContainer.querySelector('.lab-shell-title');
+    if (title) title.textContent = t('lab1Title');
+    const compText = rootContainer.querySelector('#complete-btn-text');
+    if (compText) compText.textContent = state.isLabCompleted('lab-1') ? t('completedCheck') : t('markComplete');
+
+    const tabMap = {
+      theory: `${icons.book} ${t('lab1Tab1')}`,
+      sim: `${icons.waveform} ${t('lab1Tab2')}`,
+      tasks: `${icons.target} ${t('lab1Tab3')}`,
+      report: `${icons.fileText} ${t('lab1Tab4')}`
+    };
+    rootContainer.querySelectorAll('.lab-tab-btn').forEach(btn => {
+      if (tabMap[btn.dataset.tab]) btn.innerHTML = tabMap[btn.dataset.tab];
+    });
+
+    // Re-render Theory tab natively (no user state inside theory)
+    const paneTheory = rootContainer.querySelector('#pane-theory');
+    if (paneTheory) {
+      paneTheory.innerHTML = renderTheory();
+    }
+
+    // Translate or restore Workbench, Tasks, and Report in-place WITHOUT resetting canvas or state!
+    const paneSim = rootContainer.querySelector('#pane-sim');
+    const paneTasks = rootContainer.querySelector('#pane-tasks');
+    const paneReport = rootContainer.querySelector('#pane-report');
+    if (paneSim) applyLab1Localization(paneSim, lang);
+    if (paneTasks) applyLab1Localization(paneTasks, lang);
+    if (paneReport) applyLab1Localization(paneReport, lang);
+  }
+
+  function destroy() {
+    if (domObserver) {
+      domObserver.disconnect();
+      domObserver = null;
+    }
+    if (workbench) {
+      workbench.destroy();
+      workbench = null;
+    }
+  }
+
+  return {
+    render: (c) => {
+      render(c);
+      if (domObserver) domObserver.disconnect();
+      domObserver = attachLab1Observer(c);
+      if (getLang() === 'en') {
+        const paneSim = c.querySelector('#pane-sim');
+        const paneTasks = c.querySelector('#pane-tasks');
+        const paneReport = c.querySelector('#pane-report');
+        if (paneSim) applyLab1Localization(paneSim, 'en');
+        if (paneTasks) applyLab1Localization(paneTasks, 'en');
+        if (paneReport) applyLab1Localization(paneReport, 'en');
+      }
+    },
+    onLangChange,
+    destroy
+  };
+
 }

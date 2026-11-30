@@ -6,59 +6,72 @@ import { renderGenericLab } from './components/LabShell.js';
 import { router } from './core/router.js';
 import { state } from './core/state.js';
 import { getLabById } from './labs/registry.js';
+import { t, getLang } from './core/i18n.js';
+
+function syncDocumentLocale() {
+  document.documentElement.lang = getLang();
+  document.title = t('pageTitle');
+}
 
 function initApp() {
   const root = document.querySelector('#app');
   if (!root) return;
 
-  // Clear root
   root.innerHTML = '';
+  syncDocumentLocale();
 
-  // 1. Create Header Container
   const headerContainer = document.createElement('div');
   root.appendChild(headerContainer);
   const header = createHeader();
   header.render(headerContainer);
 
-  // 2. Create Main Viewport
   const viewport = document.createElement('main');
   viewport.className = 'main-viewport';
   root.appendChild(viewport);
 
-  // Re-render header on state updates
-  state.subscribe(() => {
+  let currentView = null;
+
+  function mountView(viewObj) {
+    if (currentView && typeof currentView.destroy === 'function') {
+      currentView.destroy();
+    }
+    currentView = viewObj;
+  }
+
+  // Update header on state changes; on language switch, localize currentView in place without resetting it
+  state.subscribe((_data, meta) => {
+    syncDocumentLocale();
     header.render(headerContainer);
+    if (meta && meta.langChanged && currentView && typeof currentView.onLangChange === 'function') {
+      currentView.onLangChange();
+    }
   });
 
-  // 3. Define Routes
-  // Catalog View
   router.add('/', () => {
     const catalog = createCatalogView();
+    mountView(catalog);
     catalog.render(viewport);
   });
 
-  // Lab View: /lab/:id
   router.add('/lab/:id', (params) => {
     const labId = params.id;
     if (labId === 'lab-1' || labId === '1') {
       const lab1 = createLab1();
-      lab1.render(viewport);
-    } else {
+      mountView(lab1);
+      lab1.render(viewport);    } else {
       const lab = getLabById(labId);
       if (lab) {
-        renderGenericLab(viewport, lab);
+        const genericView = renderGenericLab(viewport, lab);
+        mountView(genericView);
       } else {
-        // Fallback to catalog if lab not found
         router.navigate('#/');
       }
     }
   });
 
-  // Start router
   router.start();
 }
 
-// Start application when DOM is ready
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initApp);
 } else {

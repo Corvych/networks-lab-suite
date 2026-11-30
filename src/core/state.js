@@ -12,7 +12,8 @@ class AppState {
       studentName: 'Студент',
       completedLabs: [],
       labScores: {},
-      theme: 'dark'
+      theme: 'dark',
+      lang: 'ru'
     };
   }
 
@@ -46,8 +47,30 @@ class AppState {
     this.notify();
   }
 
+  getLang() {
+    return this.data.lang === 'en' ? 'en' : 'ru';
+  }
+
+  setLang(lang) {
+    const normalized = lang === 'en' ? 'en' : 'ru';
+    if (this.data.lang === normalized) return;
+    this.data.lang = normalized;
+    if (normalized === 'en' && this.data.studentName === 'Студент') {
+      this.data.studentName = 'Student';
+    } else if (normalized === 'ru' && this.data.studentName === 'Student') {
+      this.data.studentName = 'Студент';
+    }
+    this.saveState();
+    this.notify({ langChanged: true });
+  }
+
+  toggleLang() {
+    this.setLang(this.getLang() === 'ru' ? 'en' : 'ru');
+  }
+
   setStudentName(name) {
-    this.data.studentName = name.trim() || 'Студент';
+    const fallback = this.getLang() === 'en' ? 'Student' : 'Студент';
+    this.data.studentName = name.trim() || fallback;
     this.saveState();
     this.notify();
   }
@@ -72,10 +95,10 @@ class AppState {
     return () => this.listeners.delete(listener);
   }
 
-  notify() {
+  notify(meta = {}) {
     for (const listener of this.listeners) {
       try {
-        listener(this.data);
+        listener(this.data, meta);
       } catch (err) {
         console.error('State subscriber error:', err);
       }
