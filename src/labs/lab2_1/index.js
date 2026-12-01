@@ -1,4 +1,4 @@
-import './lab2.css';
+import './lab2_1.css';
 import { SpreadWorkbench } from './workbench.js';
 import { renderTheory } from './theory.js';
 import { state } from '../../core/state.js';
