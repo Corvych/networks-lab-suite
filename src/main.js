@@ -2,6 +2,7 @@ import './style.css';
 import { createHeader } from './components/Header.js';
 import { createCatalogView } from './components/CatalogView.js';
 import { createLab1 } from './labs/lab1/index.js';
+import { createLab2 } from './labs/lab2_1/index.js';
 import { renderGenericLab } from './components/LabShell.js';
 import { router } from './core/router.js';
 import { state } from './core/state.js';
