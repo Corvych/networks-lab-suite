@@ -44,10 +44,11 @@ export class CircuitWorkbench {
     this.container = containerElement;
     this.graph = new CircuitGraph();
 
-    // Canvas pan & zoom state
-    this.zoom = 1.0;
-    this.panX = 40;
-    this.panY = 30;
+    // Canvas pan & zoom state (adaptive default scale for tablets & small screens)
+    const isSmallScreen = typeof window !== 'undefined' && window.innerWidth <= 1024;
+    this.zoom = isSmallScreen ? (window.innerWidth <= 768 ? 0.72 : 0.82) : 1.0;
+    this.panX = isSmallScreen ? 16 : 40;
+    this.panY = isSmallScreen ? 16 : 30;
     this.isPanning = false;
     this.panStartX = 0;
     this.panStartY = 0;
@@ -779,6 +780,72 @@ export class CircuitWorkbench {
         document.addEventListener('mousemove', onMouseMove);
         document.addEventListener('mouseup', onMouseUp);
       });
+
+      // Touch support for resizing nodes on tablets
+      handle.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        if (e.target.closest('.port-socket')) return;
+
+        const touch = e.touches[0];
+        const sockets = el.querySelectorAll('.port-socket');
+        for (const sock of sockets) {
+          const r = sock.getBoundingClientRect();
+          const margin = 16;
+          if (
+            touch.clientX >= r.left - margin &&
+            touch.clientX <= r.right + margin &&
+            touch.clientY >= r.top - margin &&
+            touch.clientY <= r.bottom + margin
+          ) {
+            return;
+          }
+        }
+
+        if (e.cancelable) e.preventDefault();
+        e.stopPropagation();
+
+        const dir = handle.dataset.resizeDir || 'se';
+        const startX = touch.clientX;
+        const startY = touch.clientY;
+        const startW = node.width || el.offsetWidth;
+        const startH = node.height || el.offsetHeight;
+
+        el.classList.add('resizing');
+        const min = this.getMinAllowedDimensions(node, el);
+        const maxW = 800;
+        const maxH = 650;
+
+        const onTouchMove = (moveEvt) => {
+          if (moveEvt.touches.length !== 1) return;
+          if (moveEvt.cancelable) moveEvt.preventDefault();
+          const t = moveEvt.touches[0];
+          const dx = (t.clientX - startX) / this.zoom;
+          const dy = (t.clientY - startY) / this.zoom;
+
+          let newW = startW;
+          let newH = startH;
+
+          if (dir.includes('e')) {
+            newW = Math.max(min.width, Math.min(maxW, Math.round(startW + dx)));
+          }
+          if (dir.includes('s')) {
+            newH = Math.max(min.height, Math.min(maxH, Math.round(startH + dy)));
+          }
+
+          this.setNodeSize(node, el, newW, newH, false);
+        };
+
+        const onTouchEnd = () => {
+          el.classList.remove('resizing');
+          document.removeEventListener('touchmove', onTouchMove);
+          document.removeEventListener('touchend', onTouchEnd);
+          document.removeEventListener('touchcancel', onTouchEnd);
+        };
+
+        document.addEventListener('touchmove', onTouchMove, { passive: false });
+        document.addEventListener('touchend', onTouchEnd);
+        document.addEventListener('touchcancel', onTouchEnd);
+      }, { passive: false });
 
       // Double-click to auto-fit to content
       handle.addEventListener('dblclick', (e) => {
@@ -1715,6 +1782,60 @@ export class CircuitWorkbench {
       document.addEventListener('mousemove', onMouseMove);
       document.addEventListener('mouseup', onMouseUp);
     });
+
+    // Touch dragging for nodes on tablets
+    el.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      this.deselectWire();
+      this.hideContextMenu();
+      if (!e.target.closest('.custom-dropdown')) {
+        this.closeAllCustomDropdowns();
+      }
+
+      // Don't drag if interacting with inputs, buttons, sockets, custom dropdowns or resize handles
+      if (e.target.closest('input') || e.target.closest('select') || e.target.closest('button') || e.target.closest('.port-socket') || e.target.closest('canvas') || e.target.closest('.node-resize-handle') || e.target.closest('.custom-dropdown')) {
+        return;
+      }
+      e.stopPropagation();
+
+      const touch = e.touches[0];
+      isDragging = true;
+      el.classList.add('dragging');
+
+      startX = touch.clientX;
+      startY = touch.clientY;
+      initialLeft = node.x;
+      initialTop = node.y;
+
+      const onTouchMove = (moveEvt) => {
+        if (!isDragging || moveEvt.touches.length !== 1) return;
+        if (moveEvt.cancelable) moveEvt.preventDefault();
+        const t = moveEvt.touches[0];
+        const dx = (t.clientX - startX) / this.zoom;
+        const dy = (t.clientY - startY) / this.zoom;
+
+        node.x = initialLeft + dx;
+        node.y = initialTop + dy;
+
+        el.style.left = `${node.x}px`;
+        el.style.top = `${node.y}px`;
+
+        this.updateWires();
+      };
+
+      const onTouchEnd = () => {
+        if (!isDragging) return;
+        isDragging = false;
+        el.classList.remove('dragging');
+        document.removeEventListener('touchmove', onTouchMove);
+        document.removeEventListener('touchend', onTouchEnd);
+        document.removeEventListener('touchcancel', onTouchEnd);
+      };
+
+      document.addEventListener('touchmove', onTouchMove, { passive: false });
+      document.addEventListener('touchend', onTouchEnd);
+      document.addEventListener('touchcancel', onTouchEnd);
+    }, { passive: true });
   }
 
   removeLiveDragNode() {
@@ -1770,6 +1891,116 @@ export class CircuitWorkbench {
         const node = this.createNode(type, Math.max(20, centerX), Math.max(20, centerY));
         this.renderNodeElement(node);
         this.updateWires();
+      });
+
+      // Touch drag-and-drop for Tablets & Touchscreens
+      let touchStartX = 0;
+      let touchStartY = 0;
+      let isTouchDragging = false;
+
+      card.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        isTouchDragging = false;
+        this.draggedBlockType = card.dataset.type;
+      }, { passive: true });
+
+      card.addEventListener('touchmove', (e) => {
+        if (e.touches.length !== 1) return;
+        const touch = e.touches[0];
+        const dx = touch.clientX - touchStartX;
+        const dy = touch.clientY - touchStartY;
+
+        // Check if movement is directed toward the canvas (upward) or significant vertical drag
+        if (!isTouchDragging) {
+          if (dy < -12 || (Math.abs(dy) > 15 && Math.abs(dy) > Math.abs(dx))) {
+            isTouchDragging = true;
+            card.classList.add('is-dragging');
+          }
+        }
+
+        if (isTouchDragging) {
+          if (e.cancelable) e.preventDefault(); // Stop dock horizontal scrolling
+
+          const vpRect = this.viewportEl.getBoundingClientRect();
+          const isOverViewport = (
+            touch.clientX >= vpRect.left &&
+            touch.clientX <= vpRect.right &&
+            touch.clientY >= vpRect.top &&
+            touch.clientY <= vpRect.bottom
+          );
+
+          if (isOverViewport) {
+            this.viewportEl.classList.add('drag-over');
+            const { blockX, blockY } = getCanvasCoordsForDrag(touch, this.draggedBlockType);
+
+            if (!this.liveDragNode) {
+              this.liveDragNode = this.createNode(this.draggedBlockType, blockX, blockY);
+              this.renderNodeElement(this.liveDragNode);
+              const el = document.getElementById(this.liveDragNode.id);
+              if (el) {
+                el.classList.add('is-drag-preview');
+              }
+            } else {
+              this.liveDragNode.x = blockX;
+              this.liveDragNode.y = blockY;
+              const el = document.getElementById(this.liveDragNode.id);
+              if (el) {
+                el.style.left = `${blockX}px`;
+                el.style.top = `${blockY}px`;
+              }
+            }
+          } else {
+            // Finger moved outside canvas (e.g. back to dock)
+            this.viewportEl.classList.remove('drag-over');
+            if (this.liveDragNode) {
+              this.removeLiveDragNode();
+            }
+          }
+        }
+      }, { passive: false });
+
+      const onTouchFinish = (e) => {
+        card.classList.remove('is-dragging');
+        this.viewportEl.classList.remove('drag-over');
+
+        if (isTouchDragging) {
+          isTouchDragging = false;
+          if (this.liveDragNode) {
+            const touch = e.changedTouches ? e.changedTouches[0] : null;
+            if (touch) {
+              const { blockX, blockY } = getCanvasCoordsForDrag(touch, this.draggedBlockType);
+              this.liveDragNode.x = blockX;
+              this.liveDragNode.y = blockY;
+            }
+            const el = document.getElementById(this.liveDragNode.id);
+            if (el) {
+              el.style.left = `${this.liveDragNode.x}px`;
+              el.style.top = `${this.liveDragNode.y}px`;
+              el.classList.remove('is-drag-preview');
+              el.classList.add('node-just-placed');
+              setTimeout(() => el.classList.remove('node-just-placed'), 600);
+            }
+            this.liveDragNode = null;
+            this.updateWires();
+            this.updateEmptyState();
+          }
+          this.draggedBlockType = null;
+        } else {
+          this.draggedBlockType = null;
+        }
+      };
+
+      card.addEventListener('touchend', onTouchFinish);
+      card.addEventListener('touchcancel', () => {
+        card.classList.remove('is-dragging');
+        this.viewportEl.classList.remove('drag-over');
+        if (this.liveDragNode) {
+          this.removeLiveDragNode();
+        }
+        isTouchDragging = false;
+        this.draggedBlockType = null;
       });
     });
 
@@ -1943,16 +2174,20 @@ export class CircuitWorkbench {
       }
     }, { passive: false });
 
-    // Multi-touch gestures for touchscreens (2-finger pan & pinch zoom)
+    // Multi-touch gestures for touchscreens (1-finger pan, 2-finger pinch zoom & pan)
     let touchStartDist = 0;
     let touchStartZoom = 1;
     let touchStartMidX = 0;
     let touchStartMidY = 0;
     let touchStartPanX = 0;
     let touchStartPanY = 0;
+    let isTouchCanvasPanning = false;
+    let touchCanvasStartX = 0;
+    let touchCanvasStartY = 0;
 
     this.viewportEl.addEventListener('touchstart', (e) => {
       if (e.touches.length === 2) {
+        isTouchCanvasPanning = false;
         e.preventDefault();
         this.hideContextMenu();
         const t1 = e.touches[0];
@@ -1966,6 +2201,22 @@ export class CircuitWorkbench {
         touchStartMidY = (t1.clientY + t2.clientY) / 2 - rect.top;
         touchStartPanX = this.panX;
         touchStartPanY = this.panY;
+      } else if (e.touches.length === 1) {
+        // 1-finger canvas pan if touching empty canvas surface
+        const target = e.target;
+        if (target.closest('.circuit-node') || target.closest('.workbench-toolbar') || target.closest('.cable-rendered') || target.closest('#wb-context-menu')) {
+          isTouchCanvasPanning = false;
+          return;
+        }
+
+        this.hideContextMenu();
+        this.closeAllCustomDropdowns();
+        this.deselectWire();
+
+        isTouchCanvasPanning = true;
+        const t = e.touches[0];
+        touchCanvasStartX = t.clientX - this.panX;
+        touchCanvasStartY = t.clientY - this.panY;
       }
     }, { passive: false });
 
@@ -1996,6 +2247,14 @@ export class CircuitWorkbench {
           this.updateTransform();
           this.updateWires();
         }
+      } else if (e.touches.length === 1 && isTouchCanvasPanning) {
+        if (e.cancelable) e.preventDefault();
+        const t = e.touches[0];
+        this.panX = t.clientX - touchCanvasStartX;
+        this.panY = t.clientY - touchCanvasStartY;
+
+        this.updateTransform();
+        this.updateWires();
       }
     }, { passive: false });
 
@@ -2003,6 +2262,14 @@ export class CircuitWorkbench {
       if (e.touches.length < 2) {
         touchStartDist = 0;
       }
+      if (e.touches.length === 0) {
+        isTouchCanvasPanning = false;
+      }
+    });
+
+    this.viewportEl.addEventListener('touchcancel', () => {
+      touchStartDist = 0;
+      isTouchCanvasPanning = false;
     });
 
     // 3. Pan canvas by dragging background
@@ -2080,6 +2347,46 @@ export class CircuitWorkbench {
       const color = sock.style.getPropertyValue('--socket-color') || '#00f0ff';
       this.startWiring(sock, nodeId, portId, sockType, color, e.clientX, e.clientY);
     });
+
+    // Touch wiring support for tablets
+    this.nodesContainerEl.addEventListener('touchstart', (e) => {
+      if (e.touches.length !== 1) return;
+      const sock = e.target.closest('.port-socket');
+      if (!sock) return;
+
+      this.hideContextMenu();
+      e.stopPropagation();
+      if (e.cancelable) e.preventDefault();
+
+      const nodeId = sock.dataset.node;
+      const portId = sock.dataset.port;
+      const sockType = sock.dataset.type;
+
+      // If already dragging a wire from a previous tap
+      if (this.activeWiring) {
+        if (this.activeWiring.nodeId === nodeId && this.activeWiring.portId === portId) {
+          this.cancelWiring();
+          return;
+        }
+
+        const s1 = this.activeWiring;
+        const s2 = { nodeId, portId, type: sockType };
+
+        if (s1.type !== s2.type) {
+          const from = s1.type === 'out' ? s1 : s2;
+          const to = s1.type === 'in' ? s1 : s2;
+
+          this.graph.connect(from.nodeId, from.portId, to.nodeId, to.portId, this.activeWiring.color);
+          this.cancelWiring();
+          this.updateWires();
+          return;
+        }
+      }
+
+      const touch = e.touches[0];
+      const color = sock.style.getPropertyValue('--socket-color') || '#00f0ff';
+      this.startWiring(sock, nodeId, portId, sockType, color, touch.clientX, touch.clientY);
+    }, { passive: false });
 
     this.nodesContainerEl.addEventListener('click', (e) => {
       const sock = e.target.closest('.port-socket');
@@ -2366,6 +2673,57 @@ export class CircuitWorkbench {
         document.addEventListener('mouseup', onMouseUp);
       });
 
+      // Touch pan frequency in modal spectrograph
+      modalCanvas.addEventListener('touchstart', (e) => {
+        if (!this.activeModalNodeId || e.touches.length !== 1) return;
+        const node = this.graph.nodes.get(this.activeModalNodeId);
+        if (!node || node.type !== 'spectrograph') return;
+
+        let fMin = Number.isFinite(this.spectroFreqMin) ? this.spectroFreqMin : 0;
+        let fMax = Number.isFinite(this.spectroFreqMax) ? this.spectroFreqMax : 40000;
+        if (fMax <= fMin) { fMin = 0; fMax = 40000; }
+
+        isPanningSpectro = true;
+        panStartMouseX = e.touches[0].clientX;
+        panStartFMin = fMin;
+        panStartFMax = fMax;
+
+        const onTouchMove = (moveEvt) => {
+          if (!isPanningSpectro || !this.activeModalNodeId || moveEvt.touches.length !== 1) return;
+          if (moveEvt.cancelable) moveEvt.preventDefault();
+          const rect = modalCanvas.getBoundingClientRect();
+          if (rect.width <= 0) return;
+          const dxPx = moveEvt.touches[0].clientX - panStartMouseX;
+          const span = panStartFMax - panStartFMin;
+          const dFreq = (dxPx / rect.width) * span;
+
+          let newFMin = panStartFMin - dFreq;
+          let newFMax = panStartFMax - dFreq;
+          if (newFMin < 0) {
+            newFMax -= newFMin;
+            newFMin = 0;
+          }
+
+          if (Number.isFinite(newFMin) && Number.isFinite(newFMax) && newFMax > newFMin) {
+            this.spectroFreqMin = Math.round(newFMin);
+            this.spectroFreqMax = Math.round(newFMax);
+            this.updateModalControls(node);
+            this.renderModalSpectrograph(node);
+          }
+        };
+
+        const onTouchEnd = () => {
+          isPanningSpectro = false;
+          document.removeEventListener('touchmove', onTouchMove);
+          document.removeEventListener('touchend', onTouchEnd);
+          document.removeEventListener('touchcancel', onTouchEnd);
+        };
+
+        document.addEventListener('touchmove', onTouchMove, { passive: false });
+        document.addEventListener('touchend', onTouchEnd);
+        document.addEventListener('touchcancel', onTouchEnd);
+      }, { passive: false });
+
       modalCanvas.addEventListener('dblclick', () => {
         if (!this.activeModalNodeId) return;
         const node = this.graph.nodes.get(this.activeModalNodeId);
@@ -2390,7 +2748,8 @@ export class CircuitWorkbench {
 
   updateTransform() {
     this.surfaceEl.style.transform = `translate(${this.panX}px, ${this.panY}px) scale(${this.zoom})`;
-    this.container.querySelector('#zoom-value-label').textContent = `${Math.round(this.zoom * 100)}%`;
+    const zoomLbl = this.container.querySelector('#zoom-value-label');
+    if (zoomLbl) zoomLbl.textContent = `${Math.round(this.zoom * 100)}%`;
   }
 
   startWiring(socketEl, nodeId, portId, type, color, startMouseX = 0, startMouseY = 0) {
@@ -2446,9 +2805,28 @@ export class CircuitWorkbench {
       updateHoverHighlight(moveEvt.clientX, moveEvt.clientY);
     };
 
+    const onTouchMove = (moveEvt) => {
+      if (!this.activeWiring || moveEvt.touches.length !== 1) return;
+      if (moveEvt.cancelable) moveEvt.preventDefault();
+      const t = moveEvt.touches[0];
+      const curX = (t.clientX - surfRect.left) / this.zoom;
+      const curY = (t.clientY - surfRect.top) / this.zoom;
+
+      const dist = Math.hypot(t.clientX - this.activeWiring.startClientX, t.clientY - this.activeWiring.startClientY);
+      if (dist > 8) {
+        this.activeWiring.hasDragged = true;
+      }
+
+      this.drawTempWire(this.activeWiring.startX, this.activeWiring.startY, curX, curY, color);
+      updateHoverHighlight(t.clientX, t.clientY);
+    };
+
     const cleanup = () => {
       document.removeEventListener('mousemove', onMouseMove);
       document.removeEventListener('mouseup', onMouseUp);
+      document.removeEventListener('touchmove', onTouchMove);
+      document.removeEventListener('touchend', onTouchEnd);
+      document.removeEventListener('touchcancel', onTouchEnd);
       if (lastHoverTarget) {
         lastHoverTarget.classList.remove('snap-target');
         lastHoverTarget = null;
@@ -2510,8 +2888,61 @@ export class CircuitWorkbench {
       }
     };
 
+    const onTouchEnd = (endEvt) => {
+      cleanup();
+
+      if (!this.activeWiring) return;
+
+      const t = endEvt.changedTouches ? endEvt.changedTouches[0] : null;
+      if (!t) {
+        this.cancelWiring();
+        return;
+      }
+
+      const elUnder = document.elementFromPoint(t.clientX, t.clientY);
+      const targetSock = elUnder?.closest('.port-socket');
+
+      // 1. Released over a target socket (touch drag-and-connect!)
+      if (targetSock && targetSock !== socketEl) {
+        const targetNodeId = targetSock.dataset.node;
+        const targetPortId = targetSock.dataset.port;
+        const targetType = targetSock.dataset.type;
+
+        if (this.activeWiring.type !== targetType) {
+          const from = this.activeWiring.type === 'out'
+            ? this.activeWiring
+            : { nodeId: targetNodeId, portId: targetPortId };
+          const to = this.activeWiring.type === 'in'
+            ? this.activeWiring
+            : { nodeId: targetNodeId, portId: targetPortId };
+
+          this.graph.connect(from.nodeId, from.portId, to.nodeId, to.portId, this.activeWiring.color);
+          this.cancelWiring();
+          this.updateWires();
+          return;
+        } else {
+          this.cancelWiring();
+          return;
+        }
+      }
+
+      // 2. Tap without dragging: keep wire active for tap-to-connect fallback!
+      if (targetSock === socketEl || !this.activeWiring.hasDragged) {
+        this.activeWiring.hasDragged = false;
+        return;
+      }
+
+      // 3. Released in empty space after dragging: cancel
+      if (this.activeWiring.hasDragged) {
+        this.cancelWiring();
+      }
+    };
+
     document.addEventListener('mousemove', onMouseMove);
     document.addEventListener('mouseup', onMouseUp);
+    document.addEventListener('touchmove', onTouchMove, { passive: false });
+    document.addEventListener('touchend', onTouchEnd);
+    document.addEventListener('touchcancel', onTouchEnd);
   }
 
   cancelWiring() {
@@ -2629,6 +3060,13 @@ export class CircuitWorkbench {
         this.hideContextMenu();
         this.selectWire(wire.id);
       });
+
+      // Touch tap on wire for tablets
+      group.addEventListener('touchstart', (e) => {
+        e.stopPropagation();
+        this.hideContextMenu();
+        this.selectWire(wire.id);
+      }, { passive: true });
 
       // Right-click on wire: select wire and open context menu
       group.addEventListener('contextmenu', (e) => {
