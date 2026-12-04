@@ -2,6 +2,7 @@ import './style.css';
 import { createHeader } from './components/Header.js';
 import { createCatalogView } from './components/CatalogView.js';
 import { createLab1 } from './labs/lab1/index.js';
+import { createLab2 } from './labs/lab2_1/index.js';
 import { renderGenericLab } from './components/LabShell.js';
 import { router } from './core/router.js';
 import { state } from './core/state.js';
@@ -39,20 +40,24 @@ function initApp() {
 
   // Lab View: /lab/:id
   router.add('/lab/:id', (params) => {
-    const labId = params.id;
-    if (labId === 'lab-1' || labId === '1') {
-      const lab1 = createLab1();
-      lab1.render(viewport);
+  const labId = params.id;
+
+  if (labId === 'lab-1' || labId === '1') {
+    const lab1 = createLab1();
+    lab1.render(viewport);
+  } else if (labId === 'lab-2' || labId === '2') {
+    const lab2 = createLab2();
+    lab2.render(viewport);
+  } else {
+    const lab = getLabById(labId);
+    if (lab) {
+      renderGenericLab(viewport, lab);
     } else {
-      const lab = getLabById(labId);
-      if (lab) {
-        renderGenericLab(viewport, lab);
-      } else {
-        // Fallback to catalog if lab not found
-        router.navigate('#/');
-      }
+      // Fallback to catalog if lab not found
+      router.navigate('#/');
     }
-  });
+  }
+});
 
   // Start router
   router.start();
